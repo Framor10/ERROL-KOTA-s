@@ -1799,31 +1799,40 @@
             const reelCards = document.querySelectorAll('.reel-card');
             const reelVideos = document.querySelectorAll('.reel-video-container video');
 
+            // Ensure videos are muted/inline-friendly for mobile autoplay
+            reelVideos.forEach(video => {
+                try {
+                    video.muted = true;
+                    video.loop = true;
+                    video.setAttribute('playsinline', '');
+                    video.setAttribute('webkit-playsinline', '');
+                    video.setAttribute('muted', '');
+                    video.pause();
+                } catch (e) {}
+            });
+
+            // Play/pause based on visibility (works on mobile and desktop)
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const vid = entry.target;
+                    if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+                        vid.play().catch(() => {});
+                    } else {
+                        vid.pause();
+                    }
+                });
+            }, { threshold: [0.5, 0.6, 0.75] });
+
+            reelVideos.forEach(video => observer.observe(video));
+
+            // Keep click to open modal (still useful on mobile)
             reelCards.forEach((card, index) => {
                 const video = reelVideos[index];
                 if (!video) return;
-
-                video.muted = true;
-                video.loop = true;
-                video.playsInline = true;
-                video.pause();
-
                 card.addEventListener('click', () => {
                     const reel = videoReels[index];
                     openVideoModal(reel);
                 });
-
-                card.addEventListener('mouseenter', () => {
-                    video.play().catch(() => {});
-                });
-
-                card.addEventListener('mouseleave', () => {
-                    video.pause();
-                });
-            });
-
-            window.addEventListener('scroll', () => {
-                reelVideos.forEach(video => video.pause());
             });
         }
         
